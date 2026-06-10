@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Atelye Gold — Ultra Smooth Virtual Scroll</title>
+    
+    <!-- Tashqi kutubxonalar -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- CSS Stillar -->
+    <style>
+        :root {
+            --primary: #c5a880;
+            --dark: #1e272e;
+            --light: #f9f6f0;
+            --text: #485460;
+            --radius: 24px;
+        }
+
+        * {
+            margin: 0; padding: 0; box-sizing: border-box;
+            font-family: 'Montserrat', sans-serif;
+        }
+
+        /* VIRTUAL SCROLLING BILAN ISHLASH UCHUN STRUKTURA */
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden; /* Standart skrollni butkul o'chiramiz */
+            background-color: var(--light); 
+            color: var(--dark); 
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* Skroll hisoblanishi uchun virtual balandlik beruvchi qatlam */
+        .scroll-container {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%;
+            height: auto;
+            will-change: transform; /* GPU renderlashni doimiy tayyor ushlab turadi */
+        }
+
+        /* Navigatsiya */
+        .navbar {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 20px 8%; background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+            position: fixed; top: 0; left: 0; width: 100%; z-index: 1000;
+            box-shadow: 0 4px 30px rgba(0,0,0,0.02);
+        }
+        .logo { font-size: 26px; font-weight: 800; letter-spacing: 1px; }
+        .logo span { color: var(--primary); }
+        .nav-links { display: flex; list-style: none; }
+        .nav-links li a {
+            text-decoration: none; color: var(--text); font-weight: 600;
+            margin-left: 30px; transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1), color 0.3s; 
+            display: inline-block;
+            cursor: pointer;
+        }
+        .nav-links li a:hover { color: var(--primary); transform: translateY(-2px); }
+
+        /* Hero */
+        .hero {
+            height: 90vh;
+            background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), url('https://images.unsplash.com/photo-1558769132-cb1aea458c5e?auto=format&fit=crop&w=2560&q=100') no-repeat center center/cover;
+            display: flex; align-items: center; padding: 0 8%; color: #fff;
+            margin-top: 80px;
+        }
+        .hero-content { max-width: 700px; }
+        .fade-in-tag { color: var(--primary); font-weight: 700; text-transform: uppercase; letter-spacing: 2px; display: block; margin-bottom: 10px; }
+        .hero-content h1 { font-size: 52px; line-height: 1.2; margin-bottom: 20px; font-weight: 800; }
+        .hero-content p { font-size: 18px; margin-bottom: 35px; opacity: 0.9; line-height: 1.6; }
+        .hero-btns .btn { margin-right: 15px; }
+        .btn-outline { background: transparent !important; border: 2px solid #fff !important; box-shadow: none !important;}
+        .btn-outline:hover { background: #fff !important; color: var(--dark) !important; }
+
+        /* Umumiy Tugma Stili */
+        .btn {
+            display: inline-block; padding: 14px 35px; background: var(--primary);
+            color: #fff; text-decoration: none; border-radius: 30px; font-weight: 600;
+            border: none; cursor: pointer; transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+            box-shadow: 0 8px 20px rgba(197, 168, 128, 0.25);
+        }
+        .btn:hover { background: #b3946b; transform: translate3d(0, -3px, 0); box-shadow: 0 12px 24px rgba(197, 168, 128, 0.35); }
+
+        /* Bo'limlar */
+        section { padding: 160px 8%; overflow: hidden; } 
+        .section-title { text-align: center; margin-bottom: 70px; }
+        .section-title h2 { font-size: 38px; margin-bottom: 15px; font-weight: 700; }
+        .section-title p { color: var(--text); font-style: italic; font-size: 16px; }
+
+        /* Xizmatlar */
+        .services-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 45px; }
+        .service-card { background: #fff; border-radius: var(--radius); overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,0.02); transition: transform 0.5s cubic-bezier(0.25, 1, 0.5, 1), box-shadow 0.5s; padding-bottom: 30px; }
+        .service-card:hover { transform: translate3d(0, -10px, 0); box-shadow: 0 25px 50px rgba(0,0,0,0.06); }
+        .card-img { height: 180px; overflow: hidden; position: relative; }
+        .card-img img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1); }
+        .service-card:hover .card-img img { transform: scale3d(1.08, 1.08, 1); }
+        .card-body { padding: 30px; text-align: center; position: relative; }
+        .card-body i { font-size: 24px; color: #fff; background: var(--primary); width: 55px; height: 55px; line-height: 55px; border-radius: 50%; margin-top: -60px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); display: inline-block; margin-bottom: 15px;}
+        .card-body h3 { margin-bottom: 15px; font-size: 20px; font-weight: 700; }
+        .card-body p { color: var(--text); font-size: 14px; line-height: 1.6; }
+
+        /* Kalkulyator */
+        .calculator { background: var(--dark); color: #fff; display: flex; justify-content: center; }
+        .calc-box { background: rgba(255,255,255,0.04); padding: 50px; border-radius: var(--radius); width: 100%; max-width: 650px; text-align: center; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.08);}
+        .calc-box h2 { margin-bottom: 10px; font-size: 32px; }
+        .calc-box p { color: #ccc; margin-bottom: 30px; }
+        .form-group { text-align: left; margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: 600; }
+        .form-group select { width: 100%; padding: 15px; background: #2f3640; border: 1px solid #485460; color: #fff; border-radius: 12px; font-size: 16px; outline: none; transition: border-color 0.3s; }
+        .form-group select:focus { border-color: var(--primary); }
+        .calc-result { background: rgba(197, 168, 128, 0.12); padding: 20px; border-radius: 12px; margin: 30px 0; border: 1px dashed var(--primary); }
+        .calc-result span { font-size: 26px; font-weight: 700; color: var(--primary); }
+        #order-calc-btn { width: 100%; text-align: center; }
+
+        /* Arenda */
+        .rentals { background: #fdfcfb; }
+        .rentals-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 45px; }
+        .rental-card { background: #fff; border-radius: var(--radius); overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,0.02); position: relative; transition: transform 0.5s cubic-bezier(0.25, 1, 0.5, 1), box-shadow 0.5s; }
+        .rental-card:hover { transform: translate3d(0, -8px, 0); box-shadow: 0 25px 50px rgba(0,0,0,0.06); }
+        .rental-card img { width: 100%; height: 340px; object-fit: cover; transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1); }
+        .rental-card:hover img { transform: scale3d(1.05, 1.05, 1); }
+        .badge { position: absolute; top: 20px; left: 20px; background: var(--dark); color: #fff; padding: 6px 16px; font-size: 12px; font-weight: bold; border-radius: 20px; z-index: 5; }
+        .rental-content { padding: 30px; }
+        .rental-content h3 { margin-bottom: 12px; font-size: 22px; font-weight: 700; }
+        .rental-content p { color: var(--text); font-size: 15px; margin-bottom: 25px; line-height: 1.6; }
+        .card-footer { display: flex; justify-content: space-between; align-items: center; }
+        .price { font-size: 18px; font-weight: 700; color: var(--primary); }
+
+        /* Galereya */
+        .filter-buttons { margin-top: 20px; display: flex; justify-content: center; gap: 15px; }
+        .filter-btn { padding: 11px 28px; border: 1px solid var(--primary); background: transparent; cursor: pointer; border-radius: 30px; font-weight: 600; color: var(--dark); transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1); }
+        .filter-btn.active, .filter-btn:hover { background: var(--primary); color: #fff; box-shadow: 0 5px 15px rgba(197, 168, 128, 0.3); }
+        .gallery-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 25px; margin-top: 45px; }
+        .gallery-item { overflow: hidden; border-radius: var(--radius); height: 250px; transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.4s; }
+        .gallery-item img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1); }
+        .gallery-item:hover img { transform: scale3d(1.08, 1.08, 1); }
+        .hide { display: none !important; }
+
+        /* Sharhlar */
+        .testimonials { background: var(--primary); color: #fff; text-align: center; position: relative; border-radius: 0; }
+        .slider-container { max-width: 800px; margin: 40px auto 0 auto; min-height: 130px; }
+        .testimonial-slide { display: none; animation: fadeIn 0.6s cubic-bezier(0.25, 1, 0.5, 1); }
+        .testimonial-slide.active { display: block; }
+        .testimonial-slide p { font-size: 20px; font-style: italic; margin-bottom: 20px; line-height: 1.6; font-weight: 400; }
+
+        /* Aloqa */
+        .contact-container { max-width: 700px; margin: 0 auto; background: #fff; padding: 45px; border-radius: var(--radius); box-shadow: 0 10px 40px rgba(0,0,0,0.02); }
+        .input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+        #main-contact-form input, #main-contact-form textarea { width: 100%; padding: 16px; border: 1px solid #e1e1e1; border-radius: 12px; font-size: 16px; transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1); outline: none; }
+        #main-contact-form input:focus, #main-contact-form textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(197, 168, 128, 0.1); }
+        #main-contact-form button { width: 100%; }
+
+        footer { background: var(--dark); color: #fff; text-align: center; padding: 45px; font-size: 14px; letter-spacing: 0.5px; }
+
+        /* QIRG'OQDAN MARKAZGA KELISH ANIMATSIYALARI */
+        .slide-from-left {
+            opacity: 0;
+            transform: translate3d(-140px, 0, 0);
+            transition: opacity 1.4s cubic-bezier(0.16, 1, 0.3, 1), transform 1.4s cubic-bezier(0.16, 1, 0.3, 1);
+            will-change: transform, opacity;
+        }
+
+        .slide-from-right {
+            opacity: 0;
+            transform: translate3d(140px, 0, 0);
+            transition: opacity 1.4s cubic-bezier(0.16, 1, 0.3, 1), transform 1.4s cubic-bezier(0.16, 1, 0.3, 1);
+            will-change: transform, opacity;
+        }
+
+        .slide-from-bottom {
+            opacity: 0;
+            transform: translate3d(0, 100px, 0);
+            transition: opacity 1.4s cubic-bezier(0.16, 1, 0.3, 1), transform 1.4s cubic-bezier(0.16, 1, 0.3, 1);
+            will-change: transform, opacity;
+        }
+
+        /* Aktiv holat */
+        .active-middle {
+            opacity: 1;
+            transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+        }
+
+        .delay-1 { transition-delay: 0.1s; }
+        .delay-2 { transition-delay: 0.25s; }
+        .delay-3 { transition-delay: 0.4s; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translate3d(0, 10px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+
+        /* Mobil qurilmalar */
+        .burger { display: none; cursor: pointer; }
+        .burger div { width: 25px; height: 3px; background-color: var(--dark); margin: 5px; transition: 0.3s; }
+
+        @media screen and (max-width: 768px) {
+            html, body { overflow-y: auto; } /* Mobilda silliq virtual skroll o'chib, tabiiy ishlaydi */
+            .scroll-container { position: relative; }
+            .navbar { position: sticky; }
+            .hero { margin-top: 0; }
+            section { padding: 110px 6%; }
+            .slide-from-left, .slide-from-right { transform: translate3d(0, 50px, 0); }
+            .nav-links { position: absolute; right: 0; height: 92vh; top: 8vh; background: #fff; display: flex; flex-direction: column; align-items: center; width: 70%; transform: translate3d(100%, 0, 0); transition: transform 0.4s ease; box-shadow: -10px 10px 30px rgba(0,0,0,0.04); }
+            .nav-links li { margin: 25px 0; }
+            .burger { display: block; }
+            .input-row { grid-template-columns: 1fr; gap: 0; }
+            .input-row input { margin-bottom: 20px; }
+            .hero-content h1 { font-size: 36px; }
+        }
+        .nav-active { transform: translate3d(0, 0, 0); }
+    </style>
+</head>
+<body>
+
+    <!-- Barcha kontentni ichiga oluvchi virtual boshqaruv qatlami -->
+    <div class="scroll-container" id="smooth-wrapper">
+
+        <!-- Navigatsiya -->
+        <nav class="navbar">
+            <div class="logo">Atelye<span>Gold</span></div>
+            <ul class="nav-links">
+                <li><a onclick="scrollToSection('#home')">Asosiy</a></li>
+                <li><a onclick="scrollToSection('#services')">Xizmatlar</a></li>
+                <li><a onclick="scrollToSection('#calculator')">Narxni Hisoblash</a></li>
+                <li><a onclick="scrollToSection('#rentals')">Arenda</a></li>
+                <li><a onclick="scrollToSection('#gallery')">Galereya</a></li>
+                <li><a onclick="scrollToSection('#testimonials')">Fikrlar</a></li>
+                <li><a onclick="scrollToSection('#contact')">Aloqa</a></li>
+            </ul>
+            <div class="burger">
+                <div class="line1"></div>
+                <div class="line2"></div>
+                <div class="line3"></div>
+            </div>
+        </nav>
+
+        <!-- Hero (4K) -->
+        <header id="home" class="hero">
+            <div class="hero-content">
+                <span class="fade-in-tag">Professional Tikuvchilik Sehi</span>
+                <h1>Mukammal Bichim, <br>Eksklyuziv Sifat</h1>
+                <p>Barcha turdagi kiyimlarni bichish, ta'mirlash va eng go'zal to'y liboslari ijarasi bir joyda.</p>
+                <div class="hero-btns">
+                    <a onclick="scrollToSection('#calculator')" class="btn">Narxni hisoblash</a>
+                    <a onclick="scrollToSection('#contact')" class="btn btn-outline">Konsultatsiya</a>
+                </div>
+            </div>
+        </header>
+
+        <!-- Xizmatlar -->
+        <section id="services" class="services">
+            <div class="section-title slide-from-bottom">
+                <h2>Bizning Xizmatlar</h2>
+                <p>Sizga nima kerakligini yaxshi bilamiz</p>
+            </div>
+            <div class="services-container">
+                <div class="service-card slide-from-left delay-1">
+                    <div class="card-img">
+                        <img src="https://images.unsplash.com/photo-1524234107056-1c1f48f64ab8?auto=format&fit=crop&w=800&q=100" alt="Bichish">
+                    </div>
+                    <div class="card-body">
+                        <i class="fa-solid fa-scissors"></i>
+                        <h3>Individual Bichish</h3>
+                        <p>Har qanday o'lcham va dizayndagi kiyimlarni tana tuzilishingizga ideal moslab bichamiz.</p>
+                    </div>
+                </div>
+                <div class="service-card slide-from-bottom delay-2">
+                    <div class="card-img">
+                        <img src="https://images.unsplash.com/photo-1505330622279-bf7d7fc918f4?auto=format&fit=crop&w=800&q=100" alt="Yamash">
+                    </div>
+                    <div class="card-body">
+                        <i class="fa-solid fa-mending"></i>
+                        <h3>Kiyimlarni Yamash</h3>
+                        <p>Yirtilgan, eskirgan qismlarni badiiy va sifatli qayta tiklash xizmati.</p>
+                    </div>
+                </div>
+                <div class="service-card slide-from-right delay-3">
+                    <div class="card-img">
+                        <img src="https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&w=800&q=100" alt="Qayta ishlash">
+                    </div>
+                    <div class="card-body">
+                        <i class="fa-solid fa-arrows-rotate"></i>
+                        <h3>Qayta Ishlash</h3>
+                        <p>Eski liboslaringizni zamonaviy moda trendlariga moslab qayta dizayn qilamiz.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Narx Kalkulyatori -->
+        <section id="calculator" class="calculator">
+            <div class="calc-box slide-from-bottom">
+                <h2>Onlayn Narx Kalkulyatori</h2>
+                <p>Xizmat turini tanlang va taxminiy narxni bilib oling</p>
+                <form id="price-calc-form">
+                    <div class="form-group">
+                        <label>Xizmat turi:</label>
+                        <select id="calc-service">
+                            <option value="50000">Kiyim ta'mirlash va Yamash</option>
+                            <option value="150000">Oddiy kiyim bichish (Ko'ylak, shim)</option>
+                            <option value="300000">Murakkab bichish (Kostyum, Kechki libos)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Mato turi:</label>
+                        <select id="calc-fabric">
+                            <option value="1">Standart mato (+0)</option>
+                            <option value="1.3">Premium / Nozik mato (+30%)</option>
+                            <option value="1.5">Eksklyuziv / Shoyi (+50%)</option>
+                        </select>
+                    </div>
+                    <div class="calc-result">
+                        <p>Taxminiy narx: <span id="total-price">50 000</span> so'm</p>
+                    </div>
+                    <a onclick="scrollToSection('#contact')" class="btn" id="order-calc-btn">Shu narxda buyurtma berish</a>
+                </form>
+            </div>
+        </section>
+
+        <!-- Arenda -->
+        <section id="rentals" class="rentals">
+            <div class="section-title slide-from-bottom">
+                <h2>Eksklyuziv Liboslar Ijarasi</h2>
+                <p>Eng baxtli kuningiz uchun mukammal kiyimlar</p>
+            </div>
+            <div class="rentals-container">
+                <div class="rental-card slide-from-left delay-1">
+                    <span class="badge">Premium</span>
+                    <img src="https://images.unsplash.com/photo-1594552072238-b8a33785b261?auto=format&fit=crop&w=1000&q=100" alt="Kelin ko'ylak">
+                    <div class="rental-content">
+                        <h3>G'ozal Kelin Ko'ylaklari</h3>
+                        <p>Fransuz to'rlari va yaltiroq toshlar bilan bezatilgan eksklyuziv kelin ko'ylaklari kolleksiyasi.</p>
+                        <div class="card-footer">
+                            <span class="price">Eng Sifatli</span>
+                            <a onclick="scrollToSection('#contact')" class="btn rent-btn">Band Qilish</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="rental-card slide-from-right delay-2">
+                    <span class="badge">Elegant</span>
+                    <img src="https://images.unsplash.com/photo-1593032465175-481ac7f401a0?auto=format&fit=crop&w=1000&q=100" alt="Kostyum">
+                    <div class="rental-content">
+                        <h3>Yuqori Sifatli Kostyum-Shim</h3>
+                        <p>Italiya matolaridan tikilgan, har qanday qomatga mukammal o'tiruvchi kuyovlik va rasmiy kostyumlari.</p>
+                        <div class="card-footer">
+                            <span class="price">Klassik</span>
+                            <a onclick="scrollToSection('#contact')" class="btn rent-btn">Band Qilish</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Galereya -->
+        <section id="gallery" class="gallery">
+            <div class="section-title slide-from-bottom">
+                <h2>Ishlarimizdan Namunalar</h2>
+                <div class="filter-buttons">
+                    <button class="filter-btn active" data-filter="all">Hamma ishlar</button>
+                    <button class="filter-btn" data-filter="sewing">Bichuvlar</button>
+                    <button class="filter-btn" data-filter="rent">Arenda liboslar</button>
+                </div>
+            </div>
+            <div class="gallery-grid">
+                <div class="gallery-item sewing slide-from-left delay-1"><img src="https://images.unsplash.com/photo-1544022613-e87ca75a784a?auto=format&fit=crop&w=800&q=100" alt="Bichuv"></div>
+                <div class="gallery-item rent slide-from-left delay-2"><img src="https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=800&q=100" alt="Kelin ko'ylak"></div>
+                <div class="gallery-item sewing slide-from-right delay-1"><img src="https://images.unsplash.com/photo-1612423284934-2850a4ea6b0f?auto=format&fit=crop&w=800&q=100" alt="Tikuv"></div>
+                <div class="gallery-item rent slide-from-right delay-2"><img src="https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=800&q=100" alt="Kostyum"></div>
+            </div>
+        </section>
+
+        <!-- Sharhlar -->
+        <section id="testimonials" class="testimonials">
+            <div class="slide-from-bottom">
+                <h2>Mijozlarimiz Nima Deydi?</h2>
+                <div class="slider-container">
+                    <div class="testimonial-slide active">
+                        <p>"Kelin ko'ylakni shu yerdan arendaga oldim. Hammaga juda yoqdi, sifati va tozaligi eng oliy darajada ekan!"</p>
+                        <h4>- Madinaxon O.</h4>
+                    </div>
+                    <div class="testimonial-slide">
+                        <p>"Kostyum-shimimni qisqartirish va qayta ishlash uchun bergandim, xuddi yangi sotib olgandek qilib tikib berishdi. Rahmat!"</p>
+                        <h4>- Sardorbek M.</h4>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Aloqa -->
+        <section id="contact" class="contact">
+            <div class="section-title slide-from-bottom">
+                <h2>Buyurtma berish yoki Bog'lanish</h2>
+            </div>
+            <div class="contact-container slide-from-bottom delay-1">
+                <form id="main-contact-form">
+                    <div class="input-row">
+                        <input type="text" id="user-name" placeholder="Ismingiz" required>
+                        <input type="tel" id="user-phone" placeholder="Telefoningiz" required>
+                    </div>
+                    <textarea id="user-message" placeholder="Buyurtmangiz haqida batafsil yozing..." rows="5" required></textarea>
+                    <button type="submit" class="btn">Xabarni yuborish</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer>
+            <p>&copy; 2026 AtelyeGold. Barcha huquqlar himoyalangan.</p>
+        </footer>
+
+    </div>
+
+    <!-- JavaScript Kodlari -->
+    <script>
+        // GLOBAL SMOOTH VIRTUAL SCROLL ENGINE
+        const body = document.body;
+        const main = document.getElementById('smooth-wrapper');
+
+        let sx = 0, sy = 0; // Joriy skroll koordinatalari (Lerp qilinayotgan holat)
+        let dx = 0, dy = 0; // Maqsad qilingan skroll koordinatalari (Sichqoncha yetib borishi kerak bo'lgan joy)
+
+        // Sahifa jami balandligini hisoblash funksiyasi
+        function setHeight() {
+            if (window.innerWidth > 768) {
+                body.style.height = main.clientHeight + 'px';
+            } else {
+                body.style.height = 'auto';
+                main.style.transform = 'none';
+            }
+        }
+
+        // Sichqoncha skroll hodisasini tinglash (Faqat kompyuterlar uchun)
+        if (window.innerWidth > 768) {
+            window.addEventListener('wheel', (e) => {
+                dy += e.deltaY * 0.85; // Skroll tezligini boshqarish koeffitsiyenti
+                dy = Math.max(0, Math.min(dy, main.clientHeight - window.innerHeight));
+            }, { passive: true });
+        }
+
+        // Linear Interpolation ($lerp$) orqali mayin matematik harakatlanish
+        function li(a, b, n) {
+            return (1 - n) * a + n * b;
+        }
+
+        function renderScroll() {
+            if (window.innerWidth > 768) {
+                // 0.06 koeffitsiyenti o'ta mayin "drift" (siljish) effektini beradi
+                sx = li(sx, dx, 0.06);
+                sy = li(sy, dy, 0.06);
+
+                sx = Math.floor(sx * 100) / 100;
+                sy = Math.floor(sy * 100) / 100;
+
+                // Butun sahifani GPU kuchi bilan harakatlantirish
+                main.style.transform = `translate3d(-${sx}px, -${sy}px, 0)`;
+                
+                // Elementlar ekranga kelganda chetdan o'rtaga chiqishini tekshirish
+                checkElementsVisibility(sy);
+            } else {
+                // Mobilda oddiy scroll hisoboti
+                checkElementsVisibility(window.scrollY);
+            }
+            
+            window.requestAnimationFrame(renderScroll);
+        }
+
+        // Navigatsiya menyusi bosilganda mayin o'tish dasturi
+        function scrollToSection(selector) {
+            const target = document.querySelector(selector);
+            if (!target) return;
+            
+            if (window.innerWidth > 768) {
+                dy = target.offsetTop - 40;
+            } else {
+                window.scrollTo({
+                    top: target.offsetTop - 40,
+                    behavior: 'smooth'
+                });
+            }
+            
+            // Mobil menyuni yopish
+            document.querySelector('.nav-links').classList.remove('nav-active');
+        }
+
+        // ELEMENTLARNING QIRG'OQDAN MARKAZGA CHIQISHINI TEKSHIRISH
+        const animatedElements = document.querySelectorAll('.slide-from-left, .slide-from-right, .slide-from-bottom');
+        
+        function checkElementsVisibility(currentScrollTop) {
+            const triggerBottom = currentScrollTop + (window.innerHeight * 0.9);
+            
+            animatedElements.forEach(el => {
+                const elementTop = el.getBoundingClientRect().top + currentScrollTop;
+                if (elementTop < triggerBottom) {
+                    el.classList.add('active-middle');
+                }
+            });
+        }
+
+        // Ishga tushirish qismi
+        window.addEventListener('resize', setHeight);
+        window.addEventListener('load', () => {
+            setHeight();
+            // Birinchi marta ochilganda yuqori qismlarni ko'rsatish
+            setTimeout(() => checkElementsVisibility(0), 200);
+        });
+        
+        // Animatsiya siklini boshlash
+        window.requestAnimationFrame(renderScroll);
+
+
+        // --- BOSHQA INTERAKTIV FUNKSIYALAR ---
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Mobil Menyu uchun burger tugmasi
+            const burger = document.querySelector('.burger');
+            const nav = document.querySelector('.nav-links');
+            burger.addEventListener('click', () => {
+                nav.classList.toggle('nav-active');
+            });
+
+            // Interaktiv Narx Kalkulyatori
+            const serviceSelect = document.getElementById('calc-service');
+            const fabricSelect = document.getElementById('calc-fabric');
+            const totalPriceSpan = document.getElementById('total-price');
+
+            function calculatePrice() {
+                const basePrice = parseInt(serviceSelect.value);
+                const fabricMultiplier = parseFloat(fabricSelect.value);
+                const finalPrice = Math.round(basePrice * fabricMultiplier);
+                totalPriceSpan.innerText = finalPrice.toLocaleString('uz-UZ');
+            }
+
+            serviceSelect.addEventListener('change', calculatePrice);
+            fabricSelect.addEventListener('change', calculatePrice);
+
+            // Galereya Jonli Filtri
+            const filterButtons = document.querySelectorAll('.filter-btn');
+            const galleryItems = document.querySelectorAll('.gallery-item');
+
+            filterButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    filterButtons.forEach(btn => btn.classList.remove('active'));
+                    button.classList.add('active');
+
+                    const filterValue = button.getAttribute('data-filter');
+
+                    galleryItems.forEach(item => {
+                        if (filterValue === 'all' || item.classList.contains(filterValue)) {
+                            item.classList.remove('hide');
+                        } else {
+                            item.classList.add('hide');
+                        }
+                    });
+                    // Elementlar joylashuvi o'zgarganda sahifa balandligini qayta yangilaymiz
+                    setTimeout(setHeight, 300);
+                });
+            });
+
+            // Avtomatik Sharhlar Slideri
+            const slides = document.querySelectorAll('.testimonial-slide');
+            let currentSlide = 0;
+            setInterval(() => {
+                slides[currentSlide].classList.remove('active');
+                currentSlide = (currentSlide + 1) % slides.length;
+                slides[currentSlide].classList.add('active');
+            }, 4000);
+
+            // Tugmalar Bosilganda Formani Avto-To'ldirish va yuborish
+            document.querySelectorAll('.rent-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const title = e.target.closest('.rental-card').querySelector('h3').innerText;
+                    document.getElementById('user-message').value = `Assalomu alaykum, "${title}" libosini ijaraga olish bo'yicha buyurtma qoldirmoqchiman.`;
+                });
+            });
+
+            document.getElementById('order-calc-btn').addEventListener('click', () => {
+                const serviceText = serviceSelect.options[serviceSelect.selectedIndex].text;
+                const price = totalPriceSpan.innerText;
+                document.getElementById('user-message').value = `Assalomu alaykum, onlayn kalkulyatorda hisoblagan xizmatim bo'yicha: "${serviceText}" (Taxminiy narx: ${price} so'm). Shuni rasmiylashtirmoqchiman.`;
+            });
+
+            document.getElementById('main-contact-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const name = document.getElementById('user-name').value;
+                alert(`Rahmat ${name}! Buyurtmangiz qabul qilindi. Tez orada aloqaga chiqamiz.`);
+                e.target.reset();
+            });
+        });
+    </script>
+</body>
+</html>
